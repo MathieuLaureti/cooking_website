@@ -13,9 +13,28 @@ def oauth_issuer() -> str:
     return public_base_url()
 
 
+def oauth_jwks_url() -> str:
+    return f"{public_base_url()}/.well-known/jwks.json"
+
+
 def mcp_resource_url() -> str:
     # RFC 9728 resource identifier (no trailing slash). Clients still POST to /mcp/.
     return f"{public_base_url()}/mcp"
+
+
+def mcp_resource_matches(url: str | None) -> bool:
+    """True if url is absent or equivalent to the canonical MCP resource (slash variants ok)."""
+    if url is None or not str(url).strip():
+        return True
+    normalized = str(url).strip().rstrip("/")
+    return normalized == mcp_resource_url()
+
+
+def canonical_mcp_resource(url: str) -> str:
+    """Return canonical resource id; raises ValueError if not this MCP server."""
+    if not mcp_resource_matches(url):
+        raise ValueError("not an MCP resource URL for this server")
+    return mcp_resource_url()
 
 
 def oauth_protected_resource_metadata_url() -> str:

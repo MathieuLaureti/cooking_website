@@ -1,7 +1,9 @@
-"""MCP OAuth discovery metadata (RFC 8414 / Grok path-segment)."""
+"""MCP OAuth discovery metadata (RFC 8414 / OIDC / Grok path-segment)."""
 
 import pytest
 from httpx import AsyncClient
+
+from app.mcp_oauth_config import oauth_issuer
 
 
 @pytest.mark.asyncio
@@ -16,7 +18,21 @@ async def test_oauth_authorization_server_metadata(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_openid_configuration_not_served(client: AsyncClient) -> None:
-    """Avoid OAuth AS JSON at an OIDC URL (Grok OIDC validation failure)."""
+async def test_openid_configuration_valid_oidc(client: AsyncClient) -> None:
     response = await client.get("/.well-known/openid-configuration")
-    assert response.status_code == 404
+    assert response.status_code == 200
+    body = response.json()
+    assert body["issuer"] == oauth_issuer()
+    assert "authorization_endpoint" in body
+    assert "token_endpoint" in body
+    assert "jwks_uri" in body
+    assert "subject_types_supported" in body
+    assert "id_token_signing_alg_values_supported" in body
+    assert body.get("authorization_response_iss_parameter_supported") is True
+
+
+@pytest.mark.asyncio
+async def test_oauth_jwks(client: AsyncClient) -> None:
+    response = await client.get("/.well-known/jwks.json")
+    assert response.status_code == 200
+    assert response.json() == {"keys": []}

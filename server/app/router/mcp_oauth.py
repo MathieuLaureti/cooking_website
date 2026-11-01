@@ -23,9 +23,12 @@ from app.auth import (
 from app.database import get_db
 from app.db_models.models import OAuthClient, User
 from app.mcp_oauth_config import (
+    canonical_mcp_resource,
+    mcp_resource_matches,
     mcp_resource_url,
     oauth_authorize_url,
     oauth_issuer,
+    oauth_jwks_url,
     oauth_register_url,
     oauth_token_url,
 )
@@ -132,9 +135,43 @@ def _authorization_server_metadata() -> dict[str, Any]:
     }
 
 
+def _openid_configuration_metadata() -> dict[str, Any]:
+    """Minimal OpenID Connect discovery (Gemini Spark + clients that probe this URL)."""
+    return {
+        "issuer": oauth_issuer(),
+        "authorization_endpoint": oauth_authorize_url(),
+        "token_endpoint": oauth_token_url(),
+        "registration_endpoint": oauth_register_url(),
+        "jwks_uri": oauth_jwks_url(),
+        "response_types_supported": ["code"],
+        "grant_types_supported": ["authorization_code", "refresh_token"],
+        "subject_types_supported": ["public"],
+        "id_token_signing_alg_values_supported": ["RS256"],
+        "code_challenge_methods_supported": ["S256"],
+        "scopes_supported": MCP_SCOPES_SUPPORTED,
+        "token_endpoint_auth_methods_supported": [
+            "client_secret_post",
+            "client_secret_basic",
+            "none",
+        ],
+        "authorization_response_iss_parameter_supported": True,
+    }
+
+
 @router.get("/.well-known/oauth-authorization-server")
 async def oauth_authorization_server_metadata() -> dict[str, Any]:
     return _authorization_server_metadata()
+
+
+@router.get("/.well-known/openid-configuration")
+async def openid_configuration_metadata() -> dict[str, Any]:
+    return _openid_configuration_metadata()
+
+
+@router.get("/.well-known/jwks.json")
+async def oauth_jwks() -> dict[str, Any]:
+    """JWKS placeholder — MCP uses access tokens only, not ID tokens."""
+    return {"keys": []}
 
 
 @router.post("/oauth/register")
@@ -294,6 +331,11 @@ async def oauth_authorize_post(
         )
 
     resource_value = resource.strip() or None
+    if resource_value is not None:
+        try:
+            resource_value = canonical_mcp_resource(resource_value)
+        except ValueError as exc:
+            raise HTTPException(400, "invalid resource") from exc
     code = await store_auth_code(
         AuthCodeRecord(
             client_id=client_id,
@@ -351,11 +393,10 @@ async def oauth_token(
             raise HTTPException(400, "invalid_grant")
 
         token_resource = form.get("resource")
-        expected_resource = mcp_resource_url()
         if token_resource is not None and str(token_resource).strip():
-            if str(token_resource).strip() != expected_resource:
+            if not mcp_resource_matches(str(token_resource)):
                 raise HTTPException(400, "invalid_grant")
-        elif record.resource and record.resource != expected_resource:
+        elif record.resource and not mcp_resource_matches(record.resource):
             raise HTTPException(400, "invalid_grant")
 
         result = await db.execute(select(User).where(User.id == record.user_id))

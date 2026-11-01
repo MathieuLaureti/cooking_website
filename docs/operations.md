@@ -123,7 +123,7 @@ curl -sS -o /dev/null -w "%{http_code}\n" \
   https://www.homelabdu204.ca/.well-known/oauth-authorization-server/recipes
 ```
 
-Expect **200**. The app does **not** serve `/.well-known/openid-configuration` (avoids invalid OIDC stubs); use `oauth-authorization-server` only.
+Expect **200**. The app serves **`/.well-known/openid-configuration`** as minimal valid OpenID Connect discovery (for Gemini Spark); Grok should prefer the edge path-segment **`oauth-authorization-server/recipes`** URL above.
 
 `DATABASE_URL` is optional in `server/app/database.py`; if unset, the URL is built from the `DB_*` vars. Driver is `postgresql+asyncpg`. Redis URL is hardcoded `redis://cache:6379/0`.
 
