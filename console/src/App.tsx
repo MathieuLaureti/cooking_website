@@ -15,6 +15,7 @@ function AppContent() {
   const [authView, setAuthView] = useState<'login' | 'register'>('login');
   const [surface, setSurface] = useState<'user' | 'admin'>('user');
   const [focusFoodId, setFocusFoodId] = useState<number | null>(null);
+  const [matchPickerOpen, setMatchPickerOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -68,12 +69,13 @@ function AppContent() {
       <div className="flex-1 min-h-0 flex flex-col gap-2 w-full min-w-0">
         <div
           className={`panel-slot ${
-            activeComponent === 'match' ? 'panel-slot-expanded' : 'panel-slot-collapsed'
+            activeComponent === 'match' && matchPickerOpen ? 'panel-slot-expanded' : 'panel-slot-collapsed'
           }`}
         >
           <IngredientMatchChecker
             isActive={activeComponent === 'match'}
             onSearchTrigger={() => setActiveComponent('match')}
+            onMatchPickerOpen={setMatchPickerOpen}
             focusFoodId={focusFoodId}
             onFoodOpened={() => setFocusFoodId(null)}
           />
@@ -81,7 +83,7 @@ function AppContent() {
 
         <div
           className={`panel-slot ${
-            activeComponent !== 'match' ? 'panel-slot-expanded' : 'panel-slot-collapsed'
+            activeComponent !== 'match' || !matchPickerOpen ? 'panel-slot-expanded' : 'panel-slot-collapsed'
           }`}
         >
           <RecipeManager

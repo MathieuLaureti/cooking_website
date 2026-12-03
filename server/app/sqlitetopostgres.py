@@ -49,6 +49,8 @@ def load_sqlite_rows() -> list[MatchChecker]:
                     avoid=_parse_json_list(avoid),
                     affinities=_parse_json_list(affinities),
                     matches=_parse_json_list(matches),
+                    vegetarian=False,
+                    attributes={},
                 )
             )
         return items

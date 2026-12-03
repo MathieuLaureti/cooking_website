@@ -89,9 +89,11 @@ erDiagram
 | `avoid` | `text[]` | not null, server default `{}` |
 | `affinities` | `text[]` | not null, server default `{}` |
 | `matches` | jsonb | not null, server default `[]` |
+| `vegetarian` | boolean | not null, default `false` — classic vs vegetarian edition |
+| `attributes` | jsonb | not null, default `{}` — extra vegetarian-only text fields |
 
 - Relationships: none.
-- Notes: created in `946b70e36b6f`. `matches` is a list of `[name, score]` pairs (score typically 1–4). Title is indexed, not unique.
+- Notes: created in `946b70e36b6f`. `matches` is a list of `[name, score]` pairs (score typically 1–4). Title is indexed, **not** unique; classic and vegetarian editions may share the same title (composite index `vegetarian` + `title` for listing). `attributes` holds strings such as `Flavor`, `Volume`, `Tip`, and `Possible substitutes` for vegetarian rows; classic rows use an empty object.
 
 ### `user`
 
@@ -233,6 +235,7 @@ erDiagram
 ## Legacy / seed
 
 - File: `server/db.sqlite3`, Django table `api_ingredient` (`title`, `avoid`, `afinities`, `matchs` — original spellings).
-- Import: `docker compose exec server python -m app.sqlitetopostgres` (`server/app/sqlitetopostgres.py`).
+- Classic import: `docker compose exec server python -m app.sqlitetopostgres` (`server/app/sqlitetopostgres.py`).
+- Vegetarian import: `docker compose exec server python -m app.seed_match_checker_vegetarian` (`server/app/seed_match_checker_vegetarian.py`).
 - Maps JSON text columns onto `avoid` / `affinities` / `matches`. Skips if `match_checker` already has rows.
 - CNF catalog: `server/seed/cnf/*.csv` via `python -m app.seed_cnf` (`server/app/seed_cnf.py`). Skips if any `catalog_food` row has `source = cnf`. See [operations](operations.md#schema-and-seed).

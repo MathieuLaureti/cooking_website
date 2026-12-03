@@ -123,13 +123,13 @@ curl -sS -o /dev/null -w "%{http_code}\n" \
   https://www.homelabdu204.ca/.well-known/oauth-authorization-server/recipes
 ```
 
-Expect **200**. The app does **not** serve `/.well-known/openid-configuration` (avoids invalid OIDC stubs); use `oauth-authorization-server` only.
+Expect **200**. The app serves **`/.well-known/openid-configuration`** as minimal valid OpenID Connect discovery (for Gemini Spark); Grok should prefer the edge path-segment **`oauth-authorization-server/recipes`** URL above.
 
 `DATABASE_URL` is optional in `server/app/database.py`; if unset, the URL is built from the `DB_*` vars. Driver is `postgresql+asyncpg`. Redis URL is hardcoded `redis://cache:6379/0`.
 
 ## Schema and seed
 
-On every server start, `server/wait-for-db.sh` waits for Postgres, runs `alembic upgrade head`, then runs `python -m app.seed_admin`, `python -m app.seed_oauth_client`, `python -m app.sqlitetopostgres`, then `python -m app.seed_cnf` (before gunicorn workers start). Admin credentials sync from `ADMIN_USERNAME` / `ADMIN_PASSWORD`. Match-checker import reads `server/db.sqlite3` and **skips if `match_checker` already has rows**. CNF import reads `server/seed/cnf/` (food name, food group, nutrient name, nutrient amount) and **skips if any `catalog_food` row has `source = cnf`**. Amounts are stored per 100 g. The files are Health Canada’s Canadian Nutrient File 2026 under the Open Government Licence — Canada; see `server/seed/cnf/SOURCE.md`.
+On every server start, `server/wait-for-db.sh` waits for Postgres, runs `alembic upgrade head`, then runs `python -m app.seed_admin`, `python -m app.seed_oauth_client`, `python -m app.sqlitetopostgres`, `python -m app.seed_match_checker_vegetarian`, then `python -m app.seed_cnf` (before gunicorn workers start). Admin credentials sync from `ADMIN_USERNAME` / `ADMIN_PASSWORD`. Classic match-checker import reads `server/db.sqlite3` and **skips if `match_checker` already has rows**. Vegetarian import reads `server/scripts/flavor/data_vegetarian_bible.json` and **skips if any row has `vegetarian=true`** (set `FORCE_MATCH_CHECKER_VEG_IMPORT=1` to replace vegetarian rows). CNF import reads `server/seed/cnf/` (food name, food group, nutrient name, nutrient amount) and **skips if any `catalog_food` row has `source = cnf`**. Amounts are stored per 100 g. The files are Health Canada’s Canadian Nutrient File 2026 under the Open Government Licence — Canada; see `server/seed/cnf/SOURCE.md`.
 
 | Environment | Postgres DB | SQLite source | CNF CSVs |
 |-------------|-------------|---------------|----------|
@@ -141,15 +141,17 @@ Manual re-import (only if the table was cleared or you need to retry before auto
 ```bash
 # Dev
 docker compose exec server python -m app.sqlitetopostgres
+docker compose exec server python -m app.seed_match_checker_vegetarian
 docker compose exec server python -m app.seed_cnf
 
 # Prod (if SQLite not yet in the image — copy then exec)
 docker cp server/db.sqlite3 cw_server_prod:/code/db.sqlite3
 docker compose -f docker-compose.prod.yml exec server python -m app.sqlitetopostgres
+docker compose -f docker-compose.prod.yml exec server python -m app.seed_match_checker_vegetarian
 docker compose -f docker-compose.prod.yml exec server python -m app.seed_cnf
 ```
 
-Prod image builds require `server/db.sqlite3` on the build host (gitignored; not in git). The CNF CSVs are in the repo and are copied into the image.
+Prod image builds require `server/db.sqlite3` on the build host (gitignored; not in git). Vegetarian pairings ship in the image via `COPY scripts/flavor/data_vegetarian_bible.json`. The CNF CSVs are in the repo and are copied into the image.
 
 ## Ingredient search prototype
 
@@ -173,6 +175,10 @@ docker compose exec server python scripts/catalog_sanity_preview.py --laya
 Columns: `id`, `layer`, `reason`, `name_en`, `name_fr`, `group_en`. A summary line on stderr reports totals.
 
 The admin screen can start the same pipeline in the background (`POST /api/catalog_sanity/runs`); progress is stored on `catalog_sanity_run` and polled every few seconds. Set `DISABLE_CATALOG_SANITY_WORKER=1` to skip the worker (pytest sets this automatically).
+
+## Flavor Bible extract (offline)
+
+Vendored under [`server/scripts/flavor/`](../server/scripts/flavor/) from the learning repo. Used to build pairing JSON from the classic PDF (`Extractor.py` + `bible.pdf`); output shape feeds the legacy `api_ingredient` SQLite seed. Not run on server startup. See [`server/scripts/flavor/README.md`](../server/scripts/flavor/README.md).
 
 ## Recipe URL queue
 
