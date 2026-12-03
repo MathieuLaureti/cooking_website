@@ -57,5 +57,5 @@ Table `match_checker`. Classic rows (`vegetarian=false`) seed from legacy SQLite
 - Unknown pairing `id` → 404; the UI does not surface that as a message.
 - Unknown nutrition `food_id` → 404.
 - Nutrition keeps only the current 50-food window. `has_more` false means there is no next window. `offset` 0 means there is no previous window. A query that matches nothing shows "No foods match". An empty catalog (seed has not run) shows the same empty state.
-- No create/update/delete API; changing pairings or the catalog means a DB write or re-seed.
+- No user-facing create/update/delete API; admins can delete bad **vegetarian** rows via the pairing QA queue (`docs/features/admin.md`). Classic rows and bulk JSON fixes still use DB / re-seed.
 - Unauthenticated request → 401.
