@@ -4,7 +4,7 @@ JWT Bearer authentication on all routes except `/health`, `POST /auth/login`, an
 
 Send `Authorization: Bearer <token>` on every authenticated request. Token payload includes `sub` (user id), `username`, `role`, `exp`. Protected routes decode the JWT only — no per-request database lookup.
 
-Pydantic shapes: `server/app/pydantic_models/auth.py`, `server/app/pydantic_models/match_checker.py`, `server/app/pydantic_models/nutrition.py`, `server/app/pydantic_models/alias_review.py`, `server/app/pydantic_models/recipe_import.py`, `server/app/pydantic_models/recipes.py`.
+Pydantic shapes: `server/app/pydantic_models/auth.py`, `server/app/pydantic_models/match_checker.py`, `server/app/pydantic_models/match_checker_review.py`, `server/app/pydantic_models/nutrition.py`, `server/app/pydantic_models/alias_review.py`, `server/app/pydantic_models/recipe_import.py`, `server/app/pydantic_models/recipes.py`.
 
 Integration coverage for auth, alias review, nutrition, MCP API-key checks, and the recipe import worker lives in `server/tests/` (see [operations](operations.md#server-tests)).
 
@@ -276,6 +276,40 @@ Import list items also include `pipeline_step`, `pipeline_label`, and `ai_next_a
 - Purpose: re-queue a `failed` or exhausted `ai_wait` row (`status` → `queued`, clears `error` and `extract`). When `page_text` is still stored, the worker skips scrape and retries AI only.
 - Response: the import item.
 - Errors: `404` missing row; `400` when the row is not `failed`/`ai_wait`, or when another row for the same normalized URL is already active; `403` for a non-admin
+
+## Match checker reviews (admin)
+
+Code: `server/app/router/match_checker_review.py`. Prefix `/match_checker_reviews`. **Auth: admin.** Background worker: `server/app/match_checker_qa_worker.py` (disabled when `DISABLE_MATCH_CHECKER_QA_WORKER=1`). Scans `vegetarian=true` rows with rules and optional Laya; enqueues `match_checker_review` rows. **Accept deletes** the pairing row from Postgres (no auto-delete from the scan).
+
+### `GET /api/match_checker_reviews`
+
+- Purpose: pending review queue for the admin UI.
+- Response: `[{ "id", "match_checker_id", "title", "snippet", "suggested_action", "source_layer", "confidence" }, ...]`
+- Errors: `403` for a non-admin
+
+### `POST /api/match_checker_reviews/{id}/accept`
+
+- Purpose: delete the linked `match_checker` row (`vegetarian` only).
+- Response: `204`
+- Errors: `404` missing or not pending; `400` if not vegetarian; `403` for a non-admin
+
+### `POST /api/match_checker_reviews/{id}/reject`
+
+- Purpose: mark review `resolved_keep`; pairing row unchanged; future scans skip unless `force_rescan`.
+- Response: review item
+- Errors: `404`; `403` for a non-admin
+
+### `POST /api/match_checker_reviews/runs`
+
+- Purpose: enqueue one QA scan (`status` → `queued`).
+- Request body: `{ "use_laya": boolean, "force_rescan": boolean }`
+- Response: run item with `progress_label` when applicable.
+- Errors: `409` when another run is active; `403` for a non-admin
+
+### `GET /api/match_checker_reviews/runs`
+
+- Purpose: list the 10 most recent QA runs.
+- Response: array of run items (`queued_count`, `total_rows`, `progress_label`, …).
 
 ## Catalog sanity (admin preview)
 

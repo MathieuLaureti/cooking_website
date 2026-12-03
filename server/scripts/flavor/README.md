@@ -46,4 +46,19 @@ python server/scripts/flavor/Extractor.py --edition vegetarian \
   --pdf server/scripts/flavor/vegetarian_bible.pdf
 ```
 
-Prod images do not copy `server/scripts/` (same as `ollama_run.py`); run on the host or in dev via `docker compose exec server` with `cd scripts/flavor`.
+Prod images do not copy `server/scripts/` (same as `ollama_run.py`); run on the host or in dev via `docker compose exec server` with `cd scripts/flavor`. The server image **does** bake `data_vegetarian_bible.json` and `qa_few_shot.json` for Laya prompts during admin QA runs.
+
+### Vegetarian QA (bad extract cleanup)
+
+| File | Purpose |
+|------|---------|
+| `qa_few_shot.json` | Few-shot examples for Laya `decide()` classification |
+| `vegetarian_qa_preview.py` | TSV preview, no DB writes |
+| `vegetarian_qa_enqueue.py` | Insert `match_checker_review` pending rows |
+
+```bash
+docker compose exec server python scripts/flavor/vegetarian_qa_preview.py
+docker compose exec server python scripts/flavor/vegetarian_qa_enqueue.py --laya
+```
+
+See `docs/operations.md` and admin **Vegetarian pairing QA**.
