@@ -57,7 +57,8 @@ Code: `server/app/router/match_checker.py`. Prefix `/match_checker`. **Auth: Bea
 
 ### `GET /api/match_checker/ingredients`
 
-- Purpose: list all pairing entries for the search dropdown.
+- Purpose: list pairing entries for the search dropdown for one edition.
+- Query: `vegetarian` (bool, default `false`) — `false` classic Flavor Bible, `true` vegetarian edition. Same `title` may appear in both editions as separate rows (different `id`).
 - Response: `[{ "id": int, "title": string }, ...]`
 
 ### `GET /api/match_checker/ingredient/{id}`
@@ -72,9 +73,13 @@ Code: `server/app/router/match_checker.py`. Prefix `/match_checker`. **Auth: Bea
   "title": "ACHIOTE SEEDS",
   "avoid": ["..."],
   "affinities": ["achiote + pork + sour orange"],
-  "matches": [["chicken", 1], ["pork", 2]]
+  "matches": [["chicken", 1], ["pork", 2]],
+  "vegetarian": false,
+  "attributes": {}
 }
 ```
+
+Vegetarian rows may include string fields in `attributes` (e.g. `Flavor`, `Volume`, `Tip`, `Possible substitutes`) sourced from the vegetarian extract.
 
 - Errors: `404` `{ "detail": "Ingredient not found" }`
 

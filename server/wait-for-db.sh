@@ -55,6 +55,8 @@ echo "Ensuring OAuth client from env..."
 python -m app.seed_oauth_client
 echo "Seeding match_checker from SQLite if empty..."
 python -m app.sqlitetopostgres
+echo "Seeding match_checker vegetarian JSON if empty..."
+python -m app.seed_match_checker_vegetarian
 echo "Seeding Canadian Nutrient File if empty..."
 python -m app.seed_cnf
 echo "Starting server..."

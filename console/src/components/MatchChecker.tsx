@@ -7,10 +7,12 @@ const NUTRITION_API = `${API_PREFIX}/nutrition`;
 type PanelMode = 'pairings' | 'nutrition';
 
 interface MatchCheckerShort { id: number; title: string; }
-interface MatchCheckerFull extends MatchCheckerShort { 
-    avoid: string[]; 
-    affinities: string[]; 
-    matches: [string, number][]; 
+interface MatchCheckerFull extends MatchCheckerShort {
+    avoid: string[];
+    affinities: string[];
+    matches: [string, number][];
+    vegetarian: boolean;
+    attributes: Record<string, string>;
 }
 
 interface NutritionFoodShort {
@@ -46,6 +48,15 @@ const SCROLL_EDGE = 48;
 
 const CORE_NUTRIENT_CODES = ['208', '203', '204', '606', '205', '269', '291', '307'];
 
+const ATTRIBUTE_LABEL_ORDER = [
+    'What it is',
+    'Flavor',
+    'Volume',
+    'Tip',
+    'Techniques',
+    'Possible substitutes',
+];
+
 function formatAmount(amount: number, decimals: number | null) {
     const places = decimals ?? 2;
     return amount.toLocaleString(undefined, {
@@ -54,13 +65,31 @@ function formatAmount(amount: number, decimals: number | null) {
     });
 }
 
+function orderedAttributeEntries(attributes: Record<string, string>) {
+    const used = new Set<string>();
+    const entries: [string, string][] = [];
+    for (const key of ATTRIBUTE_LABEL_ORDER) {
+        const value = attributes[key];
+        if (value) {
+            entries.push([key, value]);
+            used.add(key);
+        }
+    }
+    for (const [key, value] of Object.entries(attributes)) {
+        if (!used.has(key) && value) entries.push([key, value]);
+    }
+    return entries;
+}
+
 const IngredientMatchChecker: React.FC<{
     isActive: boolean,
     onSearchTrigger: () => void,
+    onMatchPickerOpen?: (open: boolean) => void,
     focusFoodId?: number | null,
     onFoodOpened?: () => void,
-}> = ({ isActive, onSearchTrigger, focusFoodId, onFoodOpened }) => {
+}> = ({ isActive, onSearchTrigger, onMatchPickerOpen, focusFoodId, onFoodOpened }) => {
     const [mode, setMode] = useState<PanelMode>('pairings');
+    const [vegetarianEdition, setVegetarianEdition] = useState(false);
     const [ingredients, setIngredients] = useState<MatchCheckerShort[]>([]);
     const [foods, setFoods] = useState<NutritionFoodShort[]>([]);
     const [searchTerm, setSearchTerm] = useState<string>('');
@@ -94,7 +123,13 @@ const IngredientMatchChecker: React.FC<{
         return () => { cancelled = true; };
     }, [focusFoodId]);
 
-    useEffect(() => { apiClient.get(`${PAIRING_API}/ingredients`).then(res => setIngredients(res.data)); }, []);
+    useEffect(() => {
+        apiClient
+            .get<MatchCheckerShort[]>(`${PAIRING_API}/ingredients`, {
+                params: { vegetarian: vegetarianEdition },
+            })
+            .then(res => setIngredients(res.data));
+    }, [vegetarianEdition]);
 
     useEffect(() => {
         const place = placeAfterLoad.current;
@@ -185,8 +220,15 @@ const IngredientMatchChecker: React.FC<{
         onSearchTrigger();
     };
 
+    const switchEdition = (vegetarian: boolean) => {
+        if (vegetarian === vegetarianEdition) return;
+        setVegetarianEdition(vegetarian);
+        setSelectedIngredient(null);
+        setSearchTerm('');
+    };
+
     const handleSelect = async (ing: MatchCheckerShort) => {
-        setLoading(true); 
+        setLoading(true);
         setSearchTerm(ing.title);
         try {
             const res = await apiClient.get<MatchCheckerFull>(`${PAIRING_API}/ingredient/${ing.id}`);
@@ -210,6 +252,12 @@ const IngredientMatchChecker: React.FC<{
         if (selectedFood) setSelectedFood(null);
     };
 
+    const handleSearchFocus = () => {
+        onSearchTrigger();
+        if (selectedIngredient) setSelectedIngredient(null);
+        if (selectedFood) setSelectedFood(null);
+    };
+
     const filtered = useMemo(
         () =>
             ingredients
@@ -226,10 +274,10 @@ const IngredientMatchChecker: React.FC<{
     const otherNutrients = selectedFood
         ? selectedFood.nutrients.filter(nutrient => !CORE_NUTRIENT_CODES.includes(nutrient.code))
         : [];
-    
+
     const getScoreColor = (score: number) => {
         switch (score) {
-            case 4: return "text-[#FFA500] font-black"; 
+            case 4: return "text-[#FFA500] font-black";
             case 3: return "text-[#FFD700] font-bold";
             case 2: return "text-[#F1F5F9] font-medium";
             default: return "text-slate-400 font-light opacity-60";
@@ -238,21 +286,24 @@ const IngredientMatchChecker: React.FC<{
 
     const selected = mode === 'pairings' ? selectedIngredient : selectedFood;
     const showPicker = isActive && !selected;
-    const clearSelection = () => {
-        setSelectedIngredient(null);
-        setSelectedFood(null);
-        setSearchTerm('');
-    };
+
+    useEffect(() => {
+        onMatchPickerOpen?.(showPicker);
+    }, [showPicker, onMatchPickerOpen]);
+
+    const attributeEntries = selectedIngredient
+        ? orderedAttributeEntries(selectedIngredient.attributes ?? {})
+        : [];
 
     return (
         <div className="h-full min-h-0 w-full min-w-0 flex flex-col gap-2">
             <div
                 className={`bg-[#374239] rounded overflow-hidden shadow-xl flex flex-col w-full min-w-0 transition-[flex-grow] duration-300 ease-in-out ${
-                    isActive ? 'flex-1 min-h-0' : 'flex-none shrink-0'
+                    showPicker ? 'flex-1 min-h-0' : 'flex-none shrink-0'
                 }`}
             >
-                <div className="flex items-center justify-between gap-2 p-2 px-4 border-b border-white/5 bg-black/20 flex-none">
-                    <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 p-2 px-4 border-b border-white/5 bg-black/20 flex-none">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                         <button
                             type="button"
                             onClick={() => switchMode('pairings')}
@@ -273,19 +324,39 @@ const IngredientMatchChecker: React.FC<{
                             Nutrition
                         </button>
                     </div>
-                    {selected && (
-                        <button onClick={clearSelection} className="text-[10px] uppercase underline opacity-60 hover:opacity-100 shrink-0">Clear</button>
-                    )}
                 </div>
 
-                <input 
-                    type="text" 
-                    className="w-full p-4 text-lg outline-none bg-transparent flex-none" 
-                    placeholder={mode === 'pairings' ? 'Search ingredient pairings...' : 'Search foods (English or French)...'} 
-                    value={searchTerm} 
-                    onChange={handleInputChange}
-                    onFocus={onSearchTrigger}
-                />
+                <div className="flex items-center gap-3 px-4 py-2 flex-none min-w-0">
+                    {mode === 'pairings' && (
+                        <div className="flex flex-col items-center gap-1 shrink-0">
+                            <span className="text-[9px] uppercase tracking-widest text-[#5E7161] font-bold">
+                                {vegetarianEdition ? 'Vege' : 'Classic'}
+                            </span>
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={vegetarianEdition}
+                                aria-label="Pairing edition"
+                                onClick={() => switchEdition(!vegetarianEdition)}
+                                className="relative h-5 w-10 rounded-full bg-black/40 border border-white/10 transition-colors"
+                            >
+                                <span
+                                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#FFA500] shadow transition-[left] ${
+                                        vegetarianEdition ? 'left-[22px]' : 'left-0.5'
+                                    }`}
+                                />
+                            </button>
+                        </div>
+                    )}
+                    <input
+                        type="text"
+                        className="flex-1 min-w-0 p-2 text-lg outline-none bg-transparent"
+                        placeholder={mode === 'pairings' ? 'Search ingredient pairings...' : 'Search foods (English or French)...'}
+                        value={searchTerm}
+                        onChange={handleInputChange}
+                        onFocus={handleSearchFocus}
+                    />
+                </div>
 
                 <div
                     className={`expand-grid border-t border-white/5 ${
@@ -364,12 +435,19 @@ const IngredientMatchChecker: React.FC<{
             )}
 
             {mode === 'pairings' && selectedIngredient && !loading && (
-                <div className="bg-[#374239] p-3 rounded shadow-xl flex-1 min-h-0 overflow-hidden flex flex-col">
-                    <div className="flex flex-row gap-8 overflow-y-auto custom-scrollbar pr-2 flex-1 min-h-0">
-                        <div className="flex-1 space-y-6">
+                <div className="bg-[#374239] p-3 rounded shadow-xl flex-1 min-h-0 overflow-hidden flex flex-col min-w-0">
+                    <h2 className="text-lg font-bold uppercase tracking-wide flex-none mb-3">{selectedIngredient.title}</h2>
+                    <div className="flex flex-row gap-4 flex-1 min-h-0 overflow-hidden">
+                        <div className="flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar pr-2 space-y-5">
+                            {attributeEntries.map(([label, value]) => (
+                                <div key={label}>
+                                    <h3 className="font-bold text-[10px] tracking-widest bg-slate-800 px-2 py-1 inline-block uppercase mb-2">{label}</h3>
+                                    <p className="text-sm text-slate-200 whitespace-pre-wrap">{value}</p>
+                                </div>
+                            ))}
                             {selectedIngredient.affinities?.length > 0 && (
                                 <div>
-                                    <h2 className="font-bold text-[10px] tracking-widest bg-slate-800 px-2 py-1 inline-block uppercase mb-2">Affinities</h2>
+                                    <h3 className="font-bold text-[10px] tracking-widest bg-slate-800 px-2 py-1 inline-block uppercase mb-2">Affinities</h3>
                                     <ul className="text-sm space-y-1">
                                         {selectedIngredient.affinities.map((a, i) => <li key={i} className="capitalize">{a}</li>)}
                                     </ul>
@@ -377,23 +455,23 @@ const IngredientMatchChecker: React.FC<{
                             )}
                             {selectedIngredient.avoid?.length > 0 && (
                                 <div>
-                                    <h2 className="font-bold text-[10px] tracking-widest bg-[#452727] px-2 py-1 inline-block uppercase mb-2">Avoid</h2>
+                                    <h3 className="font-bold text-[10px] tracking-widest bg-[#452727] px-2 py-1 inline-block uppercase mb-2">Avoid</h3>
                                     <ul className="text-sm space-y-1">
                                         {selectedIngredient.avoid.map((a, i) => <li key={i} className="text-slate-500 line-through">{a}</li>)}
                                     </ul>
                                 </div>
                             )}
                         </div>
-                        <div className="flex-1">
-                             <h2 className="font-bold text-[10px] tracking-widest bg-black px-2 py-1 inline-block uppercase mb-2">Scores</h2>
-                             <div className="space-y-1">
+                        <div className="flex-1 min-h-0 min-w-0 overflow-y-auto custom-scrollbar pr-2">
+                            <h3 className="font-bold text-[10px] tracking-widest px-2 py-1 inline-block uppercase mb-2 sticky top-0 bg-[#374239] text-[#F1F5F9]">Scores</h3>
+                            <div className="space-y-1">
                                 {selectedIngredient.matches.map(([name, score], i) => (
-                                    <div key={i} className="flex justify-between border-b border-white/5 py-1">
+                                    <div key={i} className="flex justify-between border-b border-white/5 py-1 gap-2">
                                         <span className="text-xs lowercase">{name}</span>
                                         <span className={getScoreColor(score)}>{score}</span>
                                     </div>
                                 ))}
-                             </div>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from app.database import get_db
 from app.auth import TokenUser, get_current_user
 from sqlalchemy import select
@@ -12,10 +12,19 @@ router = APIRouter(prefix="/match_checker", tags=["Match Checker"])
 
 @router.get("/ingredients", response_model=List[match_checker.MatchCheckerShort])
 async def get_ingredient_list(
+    vegetarian: bool = Query(
+        False,
+        description="When true, list vegetarian edition pairings; false = classic.",
+    ),
     db: AsyncSession = Depends(get_db),
     _user: TokenUser = Depends(get_current_user),
 ):
-    result = await db.execute(select(MatchChecker.id, MatchChecker.title))
+    stmt = (
+        select(MatchChecker.id, MatchChecker.title)
+        .where(MatchChecker.vegetarian == vegetarian)
+        .order_by(MatchChecker.title)
+    )
+    result = await db.execute(stmt)
     return result.mappings().all()
 
 

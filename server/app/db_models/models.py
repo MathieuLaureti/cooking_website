@@ -94,9 +94,20 @@ class MatchChecker(Base):
         server_default="{}"
     )
     matches: Mapped[List[Tuple[str, int]]] = mapped_column(
-        JSONB, 
-        insert_default=[], 
-        server_default="[]"
+        JSONB,
+        insert_default=[],
+        server_default="[]",
+    )
+    vegetarian: Mapped[bool] = mapped_column(
+        insert_default=False,
+        server_default="false",
+        nullable=False,
+    )
+    attributes: Mapped[dict] = mapped_column(
+        JSONB,
+        insert_default=dict,
+        server_default="{}",
+        nullable=False,
     )
 
 
