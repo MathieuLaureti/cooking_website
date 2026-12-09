@@ -49,6 +49,8 @@ jobs:
       DB_NAME: cooking_test
       JWT_SECRET: ci-test-jwt-secret
       DISABLE_IMPORT_WORKER: "1"
+      DISABLE_CATALOG_SANITY_WORKER: "1"
+      DISABLE_MATCH_CHECKER_QA_WORKER: "1"
       SQLALCHEMY_POOL_NULL: "1"
       MCP_API_KEY: ci-mcp-test-key
     steps:

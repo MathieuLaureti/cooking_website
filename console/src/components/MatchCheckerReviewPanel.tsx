@@ -124,7 +124,7 @@ const MatchCheckerReviewPanel: React.FC = () => {
       </div>
 
       {displayRun && (
-        <motionlessRunBlock run={displayRun} active={!!activeRun} />
+        <MotionlessRunBlock run={displayRun} active={!!activeRun} />
       )}
 
       {!current && !error && (
@@ -198,7 +198,7 @@ const MatchCheckerReviewPanel: React.FC = () => {
   );
 };
 
-function motionlessRunBlock({ run, active }: { run: QaRun; active: boolean }) {
+function MotionlessRunBlock({ run, active }: { run: QaRun; active: boolean }) {
   return (
     <div className="text-sm space-y-1 mb-2">
       <p className="text-slate-300">
