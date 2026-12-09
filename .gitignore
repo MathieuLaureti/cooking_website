@@ -10,6 +10,8 @@ venv/
 *.db
 *.sqlite3
 
+server/scripts/laya_review/runs/
+
 node_modules/
 dist/
 dist-ssr/

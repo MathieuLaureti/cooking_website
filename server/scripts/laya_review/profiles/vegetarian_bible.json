@@ -1,0 +1,11 @@
+{
+  "profile_id": "vegetarian_bible",
+  "few_shot_path": "scripts/laya_review/profiles/vegetarian_bible_few_shot.json",
+  "valid_choice": "valid",
+  "default_paths": {
+    "source": "scripts/flavor/data_vegetarian_bible.json",
+    "flagged": "scripts/laya_review/runs/vegetarian/flagged.json",
+    "cleaned": "scripts/laya_review/runs/vegetarian/data_vegetarian_bible_cleaned.json",
+    "manifest": "scripts/laya_review/runs/vegetarian/manifest.json"
+  }
+}

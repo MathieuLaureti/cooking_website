@@ -153,28 +153,18 @@ docker compose -f docker-compose.prod.yml exec server python -m app.seed_cnf
 
 Prod image builds require `server/db.sqlite3` on the build host (gitignored; not in git). Vegetarian pairings ship in the image via `COPY scripts/flavor/data_vegetarian_bible.json`. The CNF CSVs are in the repo and are copied into the image.
 
-### Vegetarian pairing QA
+### Vegetarian JSON cleanup (Laya + console)
 
-Laya endpoint is the same as ingredient match (`http://192.168.2.99:11435/api/decide`). Preview without DB writes (dev bind-mount):
-
-```bash
-docker compose exec server python scripts/flavor/vegetarian_qa_preview.py
-docker compose exec server python scripts/flavor/vegetarian_qa_preview.py --laya --limit 30
-```
-
-Enqueue pending admin reviews:
+Offline toolkit: [`server/scripts/laya_review/README.md`](../server/scripts/laya_review/README.md). Laya classifies each row in `data_vegetarian_bible.json`; you **y/n** only flagged rows; write a cleaned JSON, then re-seed:
 
 ```bash
-docker compose exec server python scripts/flavor/vegetarian_qa_enqueue.py
-docker compose exec server python scripts/flavor/vegetarian_qa_enqueue.py --laya
-```
-
-Or start a run from **Admin → Vegetarian pairing QA** (`POST /api/match_checker_reviews/runs`). Worker: `DISABLE_MATCH_CHECKER_QA_WORKER=1` to disable.
-
-After deleting bad rows in admin, remove matching titles from `server/scripts/flavor/data_vegetarian_bible.json` so they are not re-imported:
-
-```bash
-docker compose exec server env FORCE_MATCH_CHECKER_VEG_IMPORT=1 python -m app.seed_match_checker_vegetarian
+docker compose exec server python scripts/laya_review/classify.py \
+  --manifest scripts/laya_review/runs/vegetarian/manifest.json
+docker compose exec -it server python scripts/laya_review/review.py \
+  --manifest scripts/laya_review/runs/vegetarian/manifest.json
+# copy cleaned file over scripts/flavor/data_vegetarian_bible.json, then:
+docker compose exec server env FORCE_MATCH_CHECKER_VEG_IMPORT=1 \
+  python -m app.seed_match_checker_vegetarian
 ```
 
 ## Ingredient search prototype
