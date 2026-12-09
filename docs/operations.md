@@ -153,6 +153,30 @@ docker compose -f docker-compose.prod.yml exec server python -m app.seed_cnf
 
 Prod image builds require `server/db.sqlite3` on the build host (gitignored; not in git). Vegetarian pairings ship in the image via `COPY scripts/flavor/data_vegetarian_bible.json`. The CNF CSVs are in the repo and are copied into the image.
 
+### Vegetarian pairing QA
+
+Laya endpoint is the same as ingredient match (`http://192.168.2.99:11435/api/decide`). Preview without DB writes (dev bind-mount):
+
+```bash
+docker compose exec server python scripts/flavor/vegetarian_qa_preview.py
+docker compose exec server python scripts/flavor/vegetarian_qa_preview.py --laya --limit 30
+```
+
+Enqueue pending admin reviews:
+
+```bash
+docker compose exec server python scripts/flavor/vegetarian_qa_enqueue.py
+docker compose exec server python scripts/flavor/vegetarian_qa_enqueue.py --laya
+```
+
+Or start a run from **Admin → Vegetarian pairing QA** (`POST /api/match_checker_reviews/runs`). Worker: `DISABLE_MATCH_CHECKER_QA_WORKER=1` to disable.
+
+After deleting bad rows in admin, remove matching titles from `server/scripts/flavor/data_vegetarian_bible.json` so they are not re-imported:
+
+```bash
+docker compose exec server env FORCE_MATCH_CHECKER_VEG_IMPORT=1 python -m app.seed_match_checker_vegetarian
+```
+
 ## Ingredient search prototype
 
 `server/scripts/ollama_run.py` resolves one ingredient name to one CNF food, or prints a miss. The matcher itself is `server/app/ingredient_match.py`, which the admin screen also calls through `POST /api/alias_reviews/match`. It reads `catalog_alias` first. When that misses, it calls Laya (`http://192.168.2.99:11435/api/decide`) only on foods whose names contain the query words. Confidence of at least `0.75` inserts `catalog_alias` for the typed string. Below that, it upserts `catalog_alias_review`. On a terminal, the script then asks for a number. Enter leaves the row for the admin screen. The dev server image bind-mounts `./server`, so the script is `/code/scripts/ollama_run.py` there. The prod image does not copy `server/scripts/`; the admin field still works because the matcher is in `app/`.

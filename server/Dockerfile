@@ -37,6 +37,7 @@ COPY ./alembic /code/alembic
 COPY ./wait-for-db.sh /code/wait-for-db.sh
 COPY ./db.sqlite3 /code/db.sqlite3
 COPY ./scripts/flavor/data_vegetarian_bible.json /code/scripts/flavor/data_vegetarian_bible.json
+COPY ./scripts/flavor/qa_few_shot.json /code/scripts/flavor/qa_few_shot.json
 COPY ./seed/cnf /code/seed/cnf
 RUN chmod +x /code/wait-for-db.sh
 
