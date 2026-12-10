@@ -111,43 +111,6 @@ class MatchChecker(Base):
     )
 
 
-class MatchCheckerReview(Base):
-    __tablename__ = "match_checker_review"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    match_checker_id: Mapped[int] = mapped_column(
-        ForeignKey("match_checker.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    title: Mapped[str] = mapped_column(Text, nullable=False)
-    snippet: Mapped[dict] = mapped_column(JSONB, insert_default=dict, server_default="{}", nullable=False)
-    suggested_action: Mapped[str] = mapped_column(String(32), nullable=False)
-    source_layer: Mapped[str] = mapped_column(String(16), nullable=False)
-    confidence: Mapped[Optional[float]] = mapped_column(nullable=True)
-    probabilities: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="pending")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-
-
-class MatchCheckerQaRun(Base):
-    __tablename__ = "match_checker_qa_run"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="queued")
-    use_laya: Mapped[bool] = mapped_column(nullable=False, server_default="false")
-    force_rescan: Mapped[bool] = mapped_column(nullable=False, server_default="false")
-    total_rows: Mapped[Optional[int]] = mapped_column(nullable=True)
-    queued_count: Mapped[int] = mapped_column(nullable=False, server_default="0")
-    pipeline_layer: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
-    layer_current: Mapped[Optional[int]] = mapped_column(nullable=True)
-    layer_total: Mapped[Optional[int]] = mapped_column(nullable=True)
-    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-
-
 class CatalogFood(Base):
     __tablename__ = "catalog_food"
     __table_args__ = (UniqueConstraint("source", "external_code"),)

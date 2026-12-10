@@ -95,37 +95,6 @@ erDiagram
 - Relationships: none.
 - Notes: created in `946b70e36b6f`. `matches` is a list of `[name, score]` pairs (score typically 1–4). Title is indexed, **not** unique; classic and vegetarian editions may share the same title (composite index `vegetarian` + `title` for listing). `attributes` holds strings such as `Flavor`, `Volume`, `Tip`, and `Possible substitutes` for vegetarian rows; classic rows use an empty object.
 
-### `match_checker_review`
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| `id` | integer | PK |
-| `match_checker_id` | integer | FK → `match_checker.id` ON DELETE CASCADE |
-| `title` | text | not null (snapshot) |
-| `snippet` | jsonb | preview for admin UI |
-| `suggested_action` | varchar(32) | not null |
-| `source_layer` | varchar(16) | `rules` or `laya` |
-| `confidence` | float | nullable |
-| `probabilities` | jsonb | nullable |
-| `status` | varchar(20) | `pending`, `resolved_keep`; deleted rows cascade away on accept |
-| `created_at` / `resolved_at` | timestamptz | |
-
-- Partial unique index: at most one `pending` review per `match_checker_id`.
-
-### `match_checker_qa_run`
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| `id` | integer | PK |
-| `status` | varchar(16) | `queued`, `running`, `completed`, `failed` |
-| `use_laya` | boolean | not null |
-| `force_rescan` | boolean | not null — when false, skip rows with `resolved_keep` |
-| `total_rows` | integer | nullable |
-| `queued_count` | integer | reviews inserted when completed |
-| `pipeline_layer`, `layer_current`, `layer_total` | | progress |
-| `error` | text | nullable |
-| `created_at`, `started_at`, `finished_at` | timestamptz | |
-
 ### `user`
 
 | Column | Type | Constraints |
