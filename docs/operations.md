@@ -153,15 +153,15 @@ docker compose -f docker-compose.prod.yml exec server python -m app.seed_cnf
 
 Prod image builds require `server/db.sqlite3` on the build host (gitignored; not in git). Vegetarian pairings ship in the image via `COPY scripts/flavor/data_vegetarian_bible.json`. The CNF CSVs are in the repo and are copied into the image.
 
-### Vegetarian JSON cleanup (Laya + console)
+### Vegetarian JSON cleanup (rules + console)
 
-Offline toolkit: [`server/scripts/laya_review/README.md`](../server/scripts/laya_review/README.md). Laya classifies each row in `data_vegetarian_bible.json`; you **y/n** only flagged rows; write a cleaned JSON, then re-seed:
+Offline toolkit: [`server/scripts/flavor_json_clean/README.md`](../server/scripts/flavor_json_clean/README.md). Rules scan flags rows **without a real `Ingredient` pairing list**; you **y/n** only those candidates; write cleaned JSON, then re-seed:
 
 ```bash
-docker compose exec server python scripts/laya_review/classify.py \
-  --manifest scripts/laya_review/runs/vegetarian/manifest.json
-docker compose exec -it server python scripts/laya_review/review.py \
-  --manifest scripts/laya_review/runs/vegetarian/manifest.json
+docker compose exec server python scripts/flavor_json_clean/scan.py \
+  --manifest scripts/flavor_json_clean/runs/vegetarian/manifest.json
+docker compose exec -it server python scripts/flavor_json_clean/review.py \
+  --manifest scripts/flavor_json_clean/runs/vegetarian/manifest.json
 # copy cleaned file over scripts/flavor/data_vegetarian_bible.json, then:
 docker compose exec server env FORCE_MATCH_CHECKER_VEG_IMPORT=1 \
   python -m app.seed_match_checker_vegetarian

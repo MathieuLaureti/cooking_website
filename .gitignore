@@ -10,6 +10,7 @@ venv/
 *.db
 *.sqlite3
 
+server/scripts/flavor_json_clean/runs/
 server/scripts/laya_review/runs/
 
 node_modules/

@@ -57,5 +57,5 @@ Table `match_checker`. Classic rows (`vegetarian=false`) seed from legacy SQLite
 - Unknown pairing `id` → 404; the UI does not surface that as a message.
 - Unknown nutrition `food_id` → 404.
 - Nutrition keeps only the current 50-food window. `has_more` false means there is no next window. `offset` 0 means there is no previous window. A query that matches nothing shows "No foods match". An empty catalog (seed has not run) shows the same empty state.
-- No user-facing create/update/delete API. Clean vegetarian extract offline with [`server/scripts/laya_review/`](../server/scripts/laya_review/README.md), then re-seed (`docs/operations.md`).
+- No user-facing create/update/delete API. Clean vegetarian extract offline with [`server/scripts/flavor_json_clean/`](../server/scripts/flavor_json_clean/README.md), then re-seed (`docs/operations.md`).
 - Unauthenticated request → 401.

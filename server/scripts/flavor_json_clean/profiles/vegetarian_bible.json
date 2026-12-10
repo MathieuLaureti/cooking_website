@@ -1,0 +1,9 @@
+{
+  "profile_id": "vegetarian_bible",
+  "default_paths": {
+    "source": "scripts/flavor/data_vegetarian_bible.json",
+    "flagged": "scripts/flavor_json_clean/runs/vegetarian/flagged.json",
+    "cleaned": "scripts/flavor_json_clean/runs/vegetarian/data_vegetarian_bible_cleaned.json",
+    "manifest": "scripts/flavor_json_clean/runs/vegetarian/manifest.json"
+  }
+}

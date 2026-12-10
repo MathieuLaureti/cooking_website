@@ -27,6 +27,6 @@ Prod images copy only `data_vegetarian_bible.json` into the server image for see
 
 ### Cleaning vegetarian JSON
 
-Use the shared Laya review toolkit — not the API:
+Use the rules-based JSON clean toolkit (not the API):
 
-[`../laya_review/README.md`](../laya_review/README.md)
+[`../flavor_json_clean/README.md`](../flavor_json_clean/README.md)

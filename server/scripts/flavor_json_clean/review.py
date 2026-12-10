@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Interactive y/n review for Laya-flagged JSON rows; write cleaned output.
+"""Interactive y/n review for rule-flagged JSON rows; write cleaned output.
 
-    docker compose exec server python scripts/laya_review/review.py \\
-      --manifest scripts/laya_review/runs/vegetarian/manifest.json
+    docker compose exec -it server python scripts/flavor_json_clean/review.py \\
+      --manifest scripts/flavor_json_clean/runs/vegetarian/manifest.json
 
-    docker compose exec server python scripts/laya_review/review.py \\
+    docker compose exec server python scripts/flavor_json_clean/review.py \\
       --manifest ... --build-only
 """
 
@@ -15,12 +15,12 @@ import json
 import sys
 from pathlib import Path
 
-REVIEW_DIR = Path(__file__).resolve().parent
-SERVER_ROOT = REVIEW_DIR.parent.parent
+TOOL_DIR = Path(__file__).resolve().parent
+SERVER_ROOT = TOOL_DIR.parent.parent
 if str(SERVER_ROOT) not in sys.path:
     sys.path.insert(0, str(SERVER_ROOT))
-if str(REVIEW_DIR) not in sys.path:
-    sys.path.insert(0, str(REVIEW_DIR))
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
 
 from build_clean import write_cleaned_json  # noqa: E402
 from manifest import load_manifest, save_manifest, utc_now_iso  # noqa: E402
@@ -61,11 +61,9 @@ def run_review(manifest_path: Path, *, build_only: bool) -> int:
             index = int(item["source_index"])
             if manifest.decision_for(index) is not None:
                 continue
-            laya = item.get("laya") or {}
+            reason = item.get("reason", "?")
             print("\n" + "=" * 72)
-            print(f"source_index={index} · Laya={laya.get('choice')} · conf={laya.get('confidence')}")
-            if laya.get("error"):
-                print(f"error: {laya['error']}")
+            print(f"source_index={index} · reason={reason}")
             print(_snippet(item.get("entry") or {}))
             decision = _prompt_yes_no()
             if decision == "q":
