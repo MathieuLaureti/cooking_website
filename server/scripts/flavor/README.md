@@ -19,9 +19,12 @@ pip install pymupdf
 Run from anywhere (paths resolve next to this script):
 
 ```bash
-python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/bible.pdf
-python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/vegetarian_bible.pdf
+python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/bible.pdf --edition classic
+python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/vegetarian_bible.pdf \
+  --edition vegetarian --out server/scripts/flavor/data_vegetarian_bible.json
 ```
+
+Vegetarian layout: **Tips** callouts sit in an indented box (~x 75.6). The parser keeps absorbing Tips text, then starts the **pairing list** after `Botanical relatives` (including across page breaks). Multiline titles split on `and/or` line endings merge (e.g. APPLES + APPLESAUCE).
 
 Prod images copy only `data_vegetarian_bible.json` into the server image for seeding. Other scripts here are dev/host tooling (same as `ollama_run.py`).
 
