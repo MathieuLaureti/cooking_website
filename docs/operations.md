@@ -158,6 +158,7 @@ Prod image builds require `server/db.sqlite3` on the build host (gitignored; not
 Offline toolkit: [`server/scripts/laya_review/README.md`](../server/scripts/laya_review/README.md). Laya classifies each row in `data_vegetarian_bible.json`; you **y/n** only flagged rows; write a cleaned JSON, then re-seed:
 
 ```bash
+# Add --reset-classify after a partial run with wrong toolkit behavior
 docker compose exec server python scripts/laya_review/classify.py \
   --manifest scripts/laya_review/runs/vegetarian/manifest.json
 docker compose exec -it server python scripts/laya_review/review.py \

@@ -12,7 +12,7 @@ if str(LAYA_REVIEW) not in sys.path:
 
 from build_clean import build_cleaned_entries, include_index  # noqa: E402
 from manifest import Manifest, init_manifest_from_profile  # noqa: E402
-from laya_client import uncertain  # noqa: E402
+from laya_client import choice_strength, classify_entry, uncertain  # noqa: E402
 
 
 def test_include_index_non_flagged_auto_kept():
@@ -61,6 +61,35 @@ def test_manifest_roundtrip(tmp_path: Path):
 
 
 def test_uncertain_low_confidence():
-    assert uncertain(0.5, {"valid": 0.5, "unclear": 0.3}) is True
-    assert uncertain(0.9, {"valid": 0.9, "unclear": 0.88}) is True
-    assert uncertain(0.9, {"valid": 0.9, "unclear": 0.2}) is False
+    assert uncertain("valid", 0.5, {"valid": 0.5, "unclear": 0.3}) is True
+    assert uncertain("valid", 0.9, {"valid": 0.9, "unclear": 0.88}) is True
+    assert uncertain("valid", 0.9, {"valid": 0.9, "unclear": 0.2}) is False
+
+
+def test_choice_strength_prefers_label_probability():
+    assert choice_strength("valid", 0.2, {"valid": 0.72, "unclear": 0.2}) == 0.72
+
+
+def test_classify_entry_calls_decide_without_focus(monkeypatch):
+    seen: dict[str, bool] = {}
+
+    def fake_decide(state, instructions, criteria, *, focus=True, reject_ambiguous=True):
+        seen["focus"] = focus
+        seen["reject_ambiguous"] = reject_ambiguous
+        return "cross_ref", 0.9, {"cross_ref": 0.9}
+
+    monkeypatch.setattr("laya_client.decide", fake_decide)
+    outcome = classify_entry({"title": "see asparagus"}, "instr")
+    assert seen["focus"] is False
+    assert seen["reject_ambiguous"] is False
+    assert outcome.flagged is True
+
+
+def test_classify_entry_valid_uses_probability_for_auto_accept(monkeypatch):
+    def fake_decide(state, instructions, criteria, *, focus=True, reject_ambiguous=True):
+        return "valid", 0.28, {"valid": 0.72, "narrative": 0.2, "none": 0.08}
+
+    monkeypatch.setattr("laya_client.decide", fake_decide)
+    outcome = classify_entry({"title": "AÇAI"}, "instr", auto_accept=0.55)
+    assert outcome.flagged is False
+    assert outcome.choice == "valid"

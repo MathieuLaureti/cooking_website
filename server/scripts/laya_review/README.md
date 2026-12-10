@@ -2,7 +2,9 @@
 
 Offline **classify → manual y/n → cleaned JSON** pipeline. Reused for vegetarian Flavor Bible extract now; CNF (or any JSON array) later via a new profile.
 
-Uses the same Laya service as ingredient match: `POST http://192.168.2.99:11435/api/decide` via [`app.ingredient_match.decide`](../../app/ingredient_match.py).
+Uses the same Laya service as ingredient match: `POST http://192.168.2.99:11435/api/decide` via [`app.ingredient_match.decide`](../../app/ingredient_match.py) with **`focus=False`** (full JSON state must not run ingredient `focus_criteria`).
+
+Profile fields: `auto_accept` (default `0.55`), `close_gap` (default `0.08`), `state_max_len`. Auto-accept uses the **probability of the chosen label**, not only API `confidence`.
 
 ## Files
 
@@ -23,6 +25,10 @@ cp scripts/laya_review/examples/vegetarian_bible.manifest.json \
    scripts/laya_review/runs/vegetarian/manifest.json
 
 # 2) Laya classify (~886 HTTP calls; resumable)
+# After toolkit or profile changes, reset a bad partial run:
+docker compose exec server python scripts/laya_review/classify.py \
+  --manifest scripts/laya_review/runs/vegetarian/manifest.json \
+  --reset-classify
 docker compose exec server python scripts/laya_review/classify.py \
   --manifest scripts/laya_review/runs/vegetarian/manifest.json
 
@@ -41,8 +47,8 @@ docker compose exec server env FORCE_MATCH_CHECKER_VEG_IMPORT=1 \
 
 ## Laya decisions
 
-- **Auto-valid** (in final cleaned file, no manual step): Laya choice `valid` with confidence ≥ `0.75` and not ambiguous vs second choice.
-- **Flagged**: any other choice, low confidence, close probabilities, or HTTP error (retry by re-running classify — resumes at `classify.next_index`).
+- **Auto-valid** (in final cleaned file, no manual step): Laya choice `valid` with label probability ≥ profile `auto_accept` (vegetarian bible: `0.55`) and a clear gap vs the second label.
+- **Flagged**: any other choice, low probability, close probabilities, or HTTP error (retry by re-running classify — resumes at `classify.next_index`, or `--reset-classify` to start over).
 
 ## Add another dataset (e.g. CNF export)
 

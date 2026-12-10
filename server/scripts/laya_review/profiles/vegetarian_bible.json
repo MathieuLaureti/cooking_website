@@ -2,6 +2,9 @@
   "profile_id": "vegetarian_bible",
   "few_shot_path": "scripts/laya_review/profiles/vegetarian_bible_few_shot.json",
   "valid_choice": "valid",
+  "auto_accept": 0.55,
+  "close_gap": 0.08,
+  "state_max_len": 3800,
   "default_paths": {
     "source": "scripts/flavor/data_vegetarian_bible.json",
     "flagged": "scripts/laya_review/runs/vegetarian/flagged.json",
