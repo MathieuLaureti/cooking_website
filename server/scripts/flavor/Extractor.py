@@ -155,6 +155,8 @@ PAGE_BREAK_Y_DELTA = 100.0
 TIPS_ATTRIBUTE_KEYS = frozenset({"Tips", "Tip", "tips"})
 BODY_SIZE = 14.4
 TITLE_TYPO_FLAGS = frozenset({16})
+# Vegetarian Bible ingredient titles (green or occasional black first line)
+VEG_TITLE_COLORS = frozenset({0, 6_720_036})
 WRAP_INDENT_X_MIN = 79.5
 TITLE_LINE_GAP_MAX = 25.0
 
@@ -181,12 +183,23 @@ def title_line_continues(text: str) -> bool:
     )
 
 
-def _is_title_typography(size: float, flags: int, x: float, profile: EditionProfile) -> bool:
+def _is_title_typography(
+    size: float,
+    flags: int,
+    x: float,
+    profile: EditionProfile,
+    *,
+    color: int | None = None,
+) -> bool:
     if size not in TITLE_SIZES or x not in profile.title_x:
         return False
     if profile.attributes_two_span:
         return _title_flags_ok(flags, x, profile)
-    return flags in TITLE_TYPO_FLAGS
+    if flags not in TITLE_TYPO_FLAGS:
+        return False
+    if color is not None and color not in VEG_TITLE_COLORS:
+        return False
+    return True
 
 
 def _is_wrap_continuation(size: float, flags: int, x: float) -> bool:
@@ -405,6 +418,7 @@ class Extractor:
                 continue
             item = all_item[0]
             flags = item["flags"]
+            span_color = int(item.get("color", 0))
             size = round(item["size"], 1)
             text = item["text"]
             origin = item["origin"]
@@ -418,7 +432,7 @@ class Extractor:
                 continue
 
             if profile.merge_multiline_titles and not profile.attributes_two_span:
-                if _is_title_typography(size, flags, x, profile):
+                if _is_title_typography(size, flags, x, profile, color=span_color):
                     title_parts.append(line_text)
                     last = text
                     continue
