@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "profile_id": "vegetarian_bible",
+  "source_path": "scripts/flavor/data_vegetarian_bible.json",
+  "flagged_path": "scripts/flavor_json_clean/runs/vegetarian/flagged.json",
+  "cleaned_path": "scripts/flavor_json_clean/runs/vegetarian/data_vegetarian_bible_cleaned.json",
+  "scan": {
+    "completed_at": null,
+    "total": 0,
+    "auto_kept": 0,
+    "candidates": 0
+  },
+  "flagged_entries": [],
+  "review": {
+    "decisions": {},
+    "completed_at": null
+  }
+}

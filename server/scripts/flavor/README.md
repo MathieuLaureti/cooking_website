@@ -19,14 +19,17 @@ pip install pymupdf
 Run from anywhere (paths resolve next to this script):
 
 ```bash
-python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/bible.pdf
-python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/vegetarian_bible.pdf
+python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/bible.pdf --edition classic
+python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/vegetarian_bible.pdf \
+  --edition vegetarian --out server/scripts/flavor/data_vegetarian_bible.json
 ```
+
+Vegetarian layout: **multiline titles** = consecutive 16.6pt / flags-16 lines in the title column (not punctuation). **Tips** box ~x 75.6. **Pairings / Flavor Affinities** wrap at ~x 86.4 (flags 4) merge into the previous line.
 
 Prod images copy only `data_vegetarian_bible.json` into the server image for seeding. Other scripts here are dev/host tooling (same as `ollama_run.py`).
 
 ### Cleaning vegetarian JSON
 
-Use the shared Laya review toolkit — not the API:
+Use the rules-based JSON clean toolkit (not the API):
 
-[`../laya_review/README.md`](../laya_review/README.md)
+[`../flavor_json_clean/README.md`](../flavor_json_clean/README.md)
