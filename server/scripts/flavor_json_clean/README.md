@@ -24,6 +24,7 @@ cp scripts/flavor_json_clean/examples/vegetarian_bible.manifest.json \
 docker compose exec server python scripts/flavor_json_clean/scan.py \
   --manifest scripts/flavor_json_clean/runs/vegetarian/manifest.json
 
+# Manual review: press y / n / q once (no Enter) when using -it
 docker compose exec -it server python scripts/flavor_json_clean/review.py \
   --manifest scripts/flavor_json_clean/runs/vegetarian/manifest.json
 
