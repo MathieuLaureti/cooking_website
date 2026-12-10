@@ -24,7 +24,7 @@ python server/scripts/flavor/Extractor.py --pdf server/scripts/flavor/vegetarian
   --edition vegetarian --out server/scripts/flavor/data_vegetarian_bible.json
 ```
 
-Vegetarian layout: **Tips** callouts sit in an indented box (~x 75.6). The parser keeps absorbing Tips text, then starts the **pairing list** after `Botanical relatives` (including across page breaks). Multiline titles split on `and/or` line endings merge (e.g. APPLES + APPLESAUCE).
+Vegetarian layout: **multiline titles** = consecutive 16.6pt / flags-16 lines in the title column (not punctuation). **Tips** box ~x 75.6. **Pairings / Flavor Affinities** wrap at ~x 86.4 (flags 4) merge into the previous line.
 
 Prod images copy only `data_vegetarian_bible.json` into the server image for seeding. Other scripts here are dev/host tooling (same as `ollama_run.py`).
 

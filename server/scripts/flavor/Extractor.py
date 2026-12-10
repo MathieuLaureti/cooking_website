@@ -153,6 +153,10 @@ TIPS_BOX_X_MIN = 74.0
 TIPS_BOX_X_MAX = 78.5
 PAGE_BREAK_Y_DELTA = 100.0
 TIPS_ATTRIBUTE_KEYS = frozenset({"Tips", "Tip", "tips"})
+BODY_SIZE = 14.4
+TITLE_TYPO_FLAGS = frozenset({16})
+WRAP_INDENT_X_MIN = 79.5
+TITLE_LINE_GAP_MAX = 25.0
 
 
 def _is_tips_box_x(x: float) -> bool:
@@ -164,6 +168,7 @@ def _is_page_break(y: float, last_body_y: float | None) -> bool:
 
 
 def title_line_continues(text: str) -> bool:
+    """Punctuation heuristic for classic edition; vegetarian uses layout titles."""
     stripped = text.rstrip()
     return bool(
         stripped.endswith(",")
@@ -174,6 +179,39 @@ def title_line_continues(text: str) -> bool:
         or stripped.endswith("(see also")
         or stripped.endswith("see also")
     )
+
+
+def _is_title_typography(size: float, flags: int, x: float, profile: EditionProfile) -> bool:
+    if size not in TITLE_SIZES or x not in profile.title_x:
+        return False
+    if profile.attributes_two_span:
+        return _title_flags_ok(flags, x, profile)
+    return flags in TITLE_TYPO_FLAGS
+
+
+def _is_wrap_continuation(size: float, flags: int, x: float) -> bool:
+    """Indented body line (tab) continuing previous pairing or affinity text."""
+    return (
+        abs(size - BODY_SIZE) < 0.05
+        and flags == 4
+        and x >= WRAP_INDENT_X_MIN
+        and not _is_tips_box_x(x)
+    )
+
+
+def _merge_ingredient_row(rows: list, name: str, strength: int, *, continuation: bool) -> None:
+    if continuation and rows:
+        prev_name, prev_strength = rows[-1]
+        rows[-1] = [f"{prev_name} {name}".strip(), max(prev_strength, strength)]
+    else:
+        rows.append([name, strength])
+
+
+def _merge_affinity_line(lines: list[str], text: str, *, continuation: bool) -> None:
+    if continuation and lines:
+        lines[-1] = f"{lines[-1]} {text}".strip()
+    else:
+        lines.append(text)
 
 
 @dataclass(frozen=True)
@@ -344,6 +382,18 @@ class Extractor:
             last_body_y = None
             open_attr_key = None
 
+        def flush_title_run() -> bool:
+            nonlocal title_parts
+            if not title_parts:
+                return False
+            combined = join_title_parts()
+            title_parts = []
+            title = maybe_title(combined, combined) or combined.strip()
+            if not title:
+                return False
+            begin_entry(title)
+            return True
+
         for line in iter_pdf_lines(self.pdf_path):
             if line.line_id < self.start_line:
                 continue
@@ -367,32 +417,33 @@ class Extractor:
             if line_text.startswith("["):
                 continue
 
-            is_title_line = size in TITLE_SIZES and x in profile.title_x
-            if is_title_line and _title_flags_ok(flags, x, profile):
-                if profile.merge_multiline_titles:
+            if profile.merge_multiline_titles and not profile.attributes_two_span:
+                if _is_title_typography(size, flags, x, profile):
                     title_parts.append(line_text)
-                    if title_line_continues(line_text):
-                        last = text
-                        continue
-                    combined = join_title_parts()
-                    title = maybe_title(combined, combined) or combined.strip()
-                    if title:
-                        begin_entry(title)
-                        last = text
-                        continue
-                else:
-                    title = maybe_title(line_text, text)
-                    if title:
-                        begin_entry(title)
-                        last = text
-                        continue
-
-            if title_parts and profile.merge_multiline_titles:
-                combined = join_title_parts()
-                if maybe_title(combined, combined) or self.is_title(combined):
-                    begin_entry(combined if maybe_title(combined, combined) else combined)
-                else:
-                    title_parts = []
+                    last = text
+                    continue
+                if title_parts:
+                    flush_title_run()
+            else:
+                is_title_line = size in TITLE_SIZES and x in profile.title_x
+                if is_title_line and _title_flags_ok(flags, x, profile):
+                    if profile.merge_multiline_titles:
+                        title_parts.append(line_text)
+                        if title_line_continues(line_text):
+                            last = text
+                            continue
+                        combined = join_title_parts()
+                        title = maybe_title(combined, combined) or combined.strip()
+                        if title:
+                            begin_entry(title)
+                            last = text
+                            continue
+                    else:
+                        title = maybe_title(line_text, text)
+                        if title:
+                            begin_entry(title)
+                            last = text
+                            continue
 
             if profile.skip_dishes_block and skip_dishes:
                 continue
@@ -464,7 +515,12 @@ class Extractor:
                     phase = 5
                     open_attr_key = None
                 else:
-                    ingredient_list.append([name, strenght])
+                    _merge_ingredient_row(
+                        ingredient_list,
+                        name,
+                        strenght,
+                        continuation=_is_wrap_continuation(size, flags, x),
+                    )
             elif phase == 4:
                 if line_text != "Flavor Affinities":
                     avoid_list.append(line_text)
@@ -472,11 +528,16 @@ class Extractor:
                     phase = 5
             elif phase == 5:
                 if line_text and line_text != "Flavor Affinities":
-                    afinity_list.append(line_text)
+                    _merge_affinity_line(
+                        afinity_list,
+                        line_text,
+                        continuation=_is_wrap_continuation(size, flags, x),
+                    )
 
             last_body_y = y
             last = text
 
+        flush_title_run()
         flush_ingredient()
         ingredient = None
 
