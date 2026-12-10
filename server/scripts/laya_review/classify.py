@@ -53,6 +53,9 @@ def run_classify(manifest_path: Path, profile_path: Path, *, flush_every: int = 
     manifest.classify_total = len(source)
     instructions = load_instructions(profile, profile_path)
     valid_choice = profile.get("valid_choice", "valid")
+    auto_accept = float(profile.get("auto_accept", 0.55))
+    close_gap = float(profile.get("close_gap", 0.08))
+    state_max_len = int(profile.get("state_max_len", 3800))
 
     start = manifest.classify_next_index
     for index in range(start, len(source)):
@@ -61,7 +64,14 @@ def run_classify(manifest_path: Path, profile_path: Path, *, flush_every: int = 
             manifest.classify_next_index = index + 1
             continue
 
-        outcome: ClassifyOutcome = classify_entry(entry, instructions, valid_choice=valid_choice)
+        outcome: ClassifyOutcome = classify_entry(
+            entry,
+            instructions,
+            valid_choice=valid_choice,
+            auto_accept=auto_accept,
+            close_gap=close_gap,
+            state_max_len=state_max_len,
+        )
         if outcome.flagged:
             manifest.flagged_entries.append(
                 {
@@ -119,12 +129,22 @@ def main() -> None:
         action="store_true",
         help="Create/overwrite manifest paths from profile defaults before classify",
     )
+    parser.add_argument(
+        "--reset-classify",
+        action="store_true",
+        help="Clear classify progress and flagged rows, then run from row 0",
+    )
     args = parser.parse_args()
 
     if args.init_profile or not args.manifest.exists():
         manifest = init_manifest_from_profile(args.profile)
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
         save_manifest(manifest, args.manifest)
+    elif args.reset_classify:
+        manifest = load_manifest(args.manifest)
+        manifest.reset_classify()
+        save_manifest(manifest, args.manifest)
+        write_flagged_snapshot(manifest)
 
     raise SystemExit(run_classify(args.manifest, args.profile))
 

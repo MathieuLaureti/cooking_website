@@ -55,6 +55,14 @@ class Manifest:
     def decision_for(self, source_index: int) -> str | None:
         return self.review_decisions.get(str(source_index))
 
+    def reset_classify(self) -> None:
+        self.classify_next_index = 0
+        self.classify_completed_at = None
+        self.classify_total = 0
+        self.classify_auto_valid = 0
+        self.classify_flagged = 0
+        self.flagged_entries = []
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "version": self.version,

@@ -1,15 +1,23 @@
-# No active agent-managed slice — copy from active-slice.template.yaml to start one.
 version: 1
 repo: MathieuLaureti/cooking_website
-input_doc: ""
-issues: []
-branch: ""
+input_doc: docs/input/2026-12-10-bug-laya-review-auto-valid.md
+issues:
+  - number: 43
+    title: Fix laya_review classify so valid rows auto-accept
+delivery_mode: single
+branch: fix/laya-review-auto-valid
 pr:
   number: null
   url: ""
 delivery_report: ""
 labels:
   managed: agent-managed
-phase: idle
-updated_at: "2026-09-27T19:35:00Z"
+phase: implementing
+gates:
+  gate_1:
+    approved_at: "2026-12-10T01:05:00Z"
+    user_quote: "yes lets fix this"
+  gate_2:
+    approved_at: null
+updated_at: "2026-12-10T01:05:00Z"
 updated_by: orchestrator

@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.ingredient_match import AUTO_ACCEPT, CLOSE_GAP, NONE, decide
+from app.ingredient_match import CLOSE_GAP, NONE, decide
 
 VALID = "valid"
 CHOICES = (VALID, "cross_ref", "narrative", "product_note", "unclear")
+DEFAULT_AUTO_ACCEPT = 0.55
+DEFAULT_CLOSE_GAP = CLOSE_GAP
 
 
 @dataclass(frozen=True)
@@ -54,21 +56,50 @@ def entry_state_text(entry: dict[str, Any], max_len: int = 3800) -> str:
     return text[: max_len - 3] + "..."
 
 
-def uncertain(confidence: float | None, probabilities: dict[str, float]) -> bool:
-    if confidence is None or confidence < AUTO_ACCEPT:
+def choice_strength(
+    choice: str | None,
+    confidence: float | None,
+    probabilities: dict[str, float],
+) -> float | None:
+    if choice and choice in probabilities:
+        return probabilities[choice]
+    return confidence
+
+
+def uncertain(
+    choice: str | None,
+    confidence: float | None,
+    probabilities: dict[str, float],
+    *,
+    auto_accept: float = DEFAULT_AUTO_ACCEPT,
+    close_gap: float = DEFAULT_CLOSE_GAP,
+) -> bool:
+    strength = choice_strength(choice, confidence, probabilities)
+    if strength is None or strength < auto_accept:
         return True
-    ranked = sorted(probabilities.values(), reverse=True)
-    if len(ranked) >= 2 and ranked[0] - ranked[1] < CLOSE_GAP:
+    probs = probabilities or {}
+    ranked = sorted(probs.values(), reverse=True)
+    if len(ranked) >= 2 and ranked[0] - ranked[1] < close_gap:
         return True
     return False
 
 
-def classify_entry(entry: dict[str, Any], instructions: str, *, valid_choice: str = VALID) -> ClassifyOutcome:
+def classify_entry(
+    entry: dict[str, Any],
+    instructions: str,
+    *,
+    valid_choice: str = VALID,
+    auto_accept: float = DEFAULT_AUTO_ACCEPT,
+    close_gap: float = DEFAULT_CLOSE_GAP,
+    state_max_len: int = 3800,
+) -> ClassifyOutcome:
     try:
         choice, confidence, probabilities = decide(
-            entry_state_text(entry),
+            entry_state_text(entry, max_len=state_max_len),
             instructions,
             laya_criteria(),
+            focus=False,
+            reject_ambiguous=False,
         )
     except Exception as exc:
         return ClassifyOutcome(
@@ -83,7 +114,13 @@ def classify_entry(entry: dict[str, Any], instructions: str, *, valid_choice: st
         choice = "unclear"
 
     probs = probabilities or {}
-    flagged = choice != valid_choice or uncertain(confidence, probs)
+    flagged = choice != valid_choice or uncertain(
+        choice,
+        confidence,
+        probs,
+        auto_accept=auto_accept,
+        close_gap=close_gap,
+    )
     return ClassifyOutcome(
         flagged=flagged,
         choice=choice,

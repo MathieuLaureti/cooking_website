@@ -95,8 +95,16 @@ def focus_criteria(state: str, criteria: dict[str, str]) -> dict[str, str]:
     return focused
 
 
-def decide(state: str, instructions: str, criteria: dict[str, str]) -> tuple[str | None, float | None, dict[str, float]]:
-    criteria = focus_criteria(state, criteria)
+def decide(
+    state: str,
+    instructions: str,
+    criteria: dict[str, str],
+    *,
+    focus: bool = True,
+    reject_ambiguous: bool = True,
+) -> tuple[str | None, float | None, dict[str, float]]:
+    if focus:
+        criteria = focus_criteria(state, criteria)
     body = json.dumps(
         {
             "model": MODEL,
@@ -127,10 +135,13 @@ def decide(state: str, instructions: str, criteria: dict[str, str]) -> tuple[str
     raw_confidence = answer.get("confidence")
     confidence = float(raw_confidence) if raw_confidence is not None else None
     probabilities = {key: float(value) for key, value in (answer.get("probabilities") or {}).items()}
-    ranked = sorted(probabilities.values(), reverse=True)
-    close = len(ranked) >= 2 and ranked[0] - ranked[1] < CLOSE_GAP
-    if choice == NONE or close or choice not in criteria:
+    if choice == NONE or (choice is not None and choice not in criteria):
         return None, confidence, probabilities
+    if reject_ambiguous:
+        ranked = sorted(probabilities.values(), reverse=True)
+        close = len(ranked) >= 2 and ranked[0] - ranked[1] < CLOSE_GAP
+        if close:
+            return None, confidence, probabilities
     return choice, confidence, probabilities
 
 
